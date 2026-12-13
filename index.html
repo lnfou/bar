@@ -340,7 +340,7 @@ function viewOrders(){
   });
   var cnt=0,rev=0;done.forEach(function(o){if(o.status==='served'){rev+=num(o.total);arr(o.items).forEach(function(it){cnt+=num(it.qty)})}});
   h+='<h2 class="sec">Terminées <span class="pill">'+done.length+'</span></h2><div class="card"><div class="row"><div class="grow"><b>'+cnt+' cocktail'+(cnt>1?'s':'')+' servi'+(cnt>1?'s':'')+'</b> · '+money(rev)+'</div>'+(done.length?'<button class="btn ghost sm" data-act="toggleDone">'+(doneOpen?'Masquer':'Voir')+'</button>':'')+'</div>';
-  if(doneOpen)done.forEach(function(o){h+='<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px"><b>'+esc(o.guest)+'</b> <small>#'+esc(o.code)+' · '+(o.status==='refused'?'refusée':'servie')+' · '+money(num(o.total))+'</small>'+itemsList(o)+'</div>'});
+  if(doneOpen)done.forEach(function(o){h+='<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px"><div class="row"><b class="grow">'+esc(o.guest)+' <small>#'+esc(o.code)+'</small></b>'+(o.status==='refused'?'<span class="pill bad">Refusée</span>':'<span class="pill ok">Servie</span>')+'</div><div style="'+(o.status==='refused'?'opacity:.55':'')+'">'+itemsList(o)+'</div><small>'+(o.status==='refused'?'Non comptée : '+money(num(o.total)):money(num(o.total)))+'</small></div>'});
   if(done.length&&doneOpen)h+='<button class="btn ghost sm block" style="margin-top:10px" data-act="clearDone">Vider l’historique</button>';
   return h+'</div>';
 }
