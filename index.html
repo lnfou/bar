@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le Bar – Carte et commandes</title>
+<meta name="claude:search" content="Appli de bar à cocktails à la maison. Les invités scannent un QR code, choisissent un cocktail parmi ceux possibles avec le stock, commandent et suivent la préparation. Le barman valide, voit la recette, gère stock et prix. Sombre, doré, pensée pour téléphone. Aussi : carte de cocktails, commande par QR code.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14110f;--card:#1f1a17;--card2:#27201b;--line:#3a2f26;--gold:#e8b04a;--gold-d:#b98524;--text:#f4ece1;--muted:#a99d8d;--ok:#7bc47f;--bad:#e56b5d;--r:16px;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 'DM Sans',system-ui,sans-serif;min-height:100vh}
+h1,h2,h3,h4{font-family:'Fraunces',Georgia,serif;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header#top{position:sticky;top:0;z-index:20;background:rgba(20,17,15,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:10px}
+header#top h1{font-size:22px;flex:1;line-height:1.15}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;background:var(--card2);color:var(--muted);border:1px solid var(--line)}
+.pill.ok{color:var(--ok);border-color:#35563a}.pill.bad{color:var(--bad);border-color:#6a3530}.pill.gold{color:var(--gold);border-color:#6b5524}
+main{max-width:760px;margin:0 auto;padding:16px 16px 120px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:0 0 12px}
+.btn{appearance:none;border:0;border-radius:12px;background:var(--gold);color:#241a08;font:700 16px 'DM Sans',sans-serif;padding:12px 18px;min-height:46px;cursor:pointer}
+.btn:hover{background:#f0bd5e}.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--card2)}
+.btn.ok{background:var(--ok);color:#10240f}.btn.bad{background:var(--bad);color:#2b0c08}
+.btn.sm{padding:6px 12px;min-height:38px;font-size:15px}
+.btn.block{width:100%}
+a{color:var(--gold)}
+input,select,textarea{font:16px 'DM Sans',sans-serif;color:var(--text);background:#17120f;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+input:focus,select:focus,textarea:focus,.btn:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--muted);margin:10px 0}
+label input,label select,label textarea{margin-top:4px;color:var(--text)}
+small,.hint{color:var(--muted);font-size:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:2px}
+.tabs button{flex:1;white-space:nowrap;background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:10px 8px;font:700 14px 'DM Sans',sans-serif;min-height:44px;cursor:pointer}
+.tabs button.on{background:var(--gold);color:#241a08;border-color:var(--gold)}
+.badge{display:inline-block;min-width:22px;padding:0 6px;border-radius:99px;background:var(--bad);color:#fff;font-size:13px;margin-left:6px}
+.tabs button.on .badge{background:#241a08;color:var(--gold)}
+.banner{border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:15px}
+.banner.warn{background:#3a2b10;border:1px solid #6b5524;color:#f3d594}
+.banner.err{background:#3a1713;border:1px solid #6a3530;color:#f1b3aa}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.sec{font-size:20px;margin:22px 0 10px;display:flex;align-items:center;gap:8px}
+/* invités */
+.cock{display:flex;gap:14px;align-items:center}
+.cock .em{font-size:38px;width:54px;text-align:center}
+.cock h3{font-size:19px}
+.price{font-weight:700;color:var(--gold);white-space:nowrap}
+.qty-ctl{display:flex;align-items:center;gap:6px}
+.qty-ctl button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:700 22px 'DM Sans';cursor:pointer}
+.qty-ctl button:disabled{opacity:.35}
+.qty-ctl b{min-width:26px;text-align:center;font-size:18px}
+.cartbar{position:fixed;left:0;right:0;bottom:0;z-index:25;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%)}
+.cartbar .btn{max-width:728px;margin:0 auto;display:block;width:100%;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.steps{list-style:none;display:flex;margin:14px 0 6px;padding:0}
+.steps li{flex:1;text-align:center;font-size:12px;color:var(--muted);position:relative;padding-top:24px}
+.steps li::before{content:"";position:absolute;top:6px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--card2);border:2px solid var(--line);z-index:1}
+.steps li::after{content:"";position:absolute;top:12px;left:-50%;width:100%;height:2px;background:var(--line)}
+.steps li:first-child::after{display:none}
+.steps li.done{color:var(--text)}.steps li.done::before{background:var(--gold);border-color:var(--gold)}.steps li.done::after{background:var(--gold)}
+.steps li.cur{color:var(--gold);font-weight:700}.steps li.cur::before{box-shadow:0 0 0 5px rgba(232,176,74,.25)}
+.status-msg{font-weight:700;font-size:17px;margin:8px 0 2px}
+.lines{margin:6px 0;padding:0;list-style:none}
+.lines li{padding:2px 0}
+/* barman */
+.recipe{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.recipe h4{font-size:18px;margin-bottom:6px}
+.recipe ul{margin:6px 0;padding-left:20px}
+.recipe .st{white-space:pre-wrap;color:#d9cdbb;margin:8px 0 0}
+.warnline{color:#f3d594;font-size:14px;margin:6px 0}
+.actions{display:flex;gap:10px;margin-top:12px}.actions .btn{flex:1}
+.sw{appearance:none;width:52px;height:30px;border-radius:99px;border:1px solid var(--line);background:var(--card2);position:relative;cursor:pointer;flex:none;padding:0;min-height:30px}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--muted);transition:.15s}
+.sw[aria-checked=true]{background:var(--gold-d);border-color:var(--gold)}.sw[aria-checked=true]::after{left:25px;background:#fff}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:700 20px 'DM Sans';cursor:pointer}
+.stepper input{width:84px;text-align:center}
+.zero input.q{border-color:var(--bad)}
+.row2{display:flex;gap:10px}.row2>*{flex:1}
+.ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:640px;max-height:92vh;overflow:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{font-size:22px;margin-bottom:6px}
+.rl{display:flex;gap:6px;align-items:center;margin:6px 0}
+.rl select{flex:2}.rl input{flex:1;min-width:70px}.rl .unit{width:42px;color:var(--muted);font-size:14px}
+.rl button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--bad);cursor:pointer}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#f4ece1;color:#241a08;padding:10px 16px;border-radius:12px;font-weight:700;z-index:60;display:none;max-width:90vw;text-align:center}
+.qrbox{background:#fff;padding:12px;border-radius:12px;display:inline-block}
+.qrbox img{display:block}
+.linkbox{word-break:break-all;background:#17120f;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px}
+.foot{text-align:center;margin-top:30px}.foot a{color:var(--muted);font-size:13px}
+#poster{display:none}
+@media print{body>*{display:none!important}#poster{display:block!important;text-align:center;color:#000;background:#fff;padding:40px;font-family:Georgia,serif}#poster h1{font-size:44px;margin:0 0 10px}#poster p{font-size:22px}#poster img{width:380px;height:380px}}
+</style>
+
+<header id="top"></header>
+<main id="app"></main>
+<div id="modal"></div>
+<div id="toast" role="status"></div>
+<div id="poster"></div>
+
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+'use strict';
+var CFG=Object.assign({databaseUrl:'',pin:'1234'},window.BAR_CONFIG||{});
+var BASE=String(CFG.databaseUrl||'').replace(/\/+$/,'');
+var ONLINE=!!BASE;
+
+/* ---------- utilitaires ---------- */
+var $=function(s){return document.querySelector(s)};
+var memStore={};
+var ls={
+  get:function(k){try{var v=localStorage.getItem(k);return v===null?(memStore[k]!==undefined?memStore[k]:null):v}catch(e){return memStore[k]!==undefined?memStore[k]:null}},
+  set:function(k,v){memStore[k]=v;try{localStorage.setItem(k,v)}catch(e){}},
+  del:function(k){delete memStore[k];try{localStorage.removeItem(k)}catch(e){}}
+};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var arr=function(x){return Array.isArray(x)?x.filter(Boolean):Object.keys(x||{}).map(function(k){return x[k]})};
+var L=function(o){return Object.keys(o||{}).map(function(id){return Object.assign({},o[id],{id:id})})};
+var num=function(v){var n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
+var r2=function(n){return Math.round(n*100)/100};
+var fmt=function(n){return String(r2(n)).replace('.',',')};
+var money=function(n){return new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n)};
+var uid=function(){return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+var byName=function(a,b){return String(a.name).localeCompare(String(b.name),'fr')};
+function ago(t){var m=Math.floor((Date.now()-t)/60000);if(m<1)return "à l'instant";if(m<60)return 'il y a '+m+' min';return 'il y a '+Math.floor(m/60)+' h'}
+function setDeep(o,path,val){var p=path.split('/'),c=o;for(var i=0;i<p.length-1;i++){if(typeof c[p[i]]!=='object'||c[p[i]]===null)c[p[i]]={};c=c[p[i]]}var k=p[p.length-1];if(val===null||val===undefined)delete c[k];else c[k]=val}
+var toastT;function toast(m){var t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(function(){t.style.display='none'},3200)}
+
+/* ---------- stockage : démo (appareil) ou Firebase (en ligne) ---------- */
+function demoLoad(){try{return JSON.parse(ls.get('bar-demo-db')||'{}')}catch(e){return {}}}
+function demoSave(d){ls.set('bar-demo-db',JSON.stringify(d))}
+var api={
+  read:function(){
+    if(!ONLINE)return Promise.resolve(demoLoad());
+    return fetch(BASE+'/bar.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){return j||{}});
+  },
+  put:function(path,val){
+    if(!ONLINE){var d=demoLoad();setDeep(d,path,val);demoSave(d);return Promise.resolve()}
+    var url=BASE+'/bar/'+path+'.json';
+    var p=(val===null||val===undefined)?fetch(url,{method:'DELETE'}):fetch(url,{method:'PUT',body:JSON.stringify(val)});
+    return p.then(function(r){if(!r.ok)throw new Error('HTTP '+r.status)});
+  }
+};
+
+/* ---------- état ---------- */
+var S={ingredients:{},cocktails:{},orders:{},settings:{}};
+var loaded=false,online=true,errMsg='',lastJSON='',lastWrite=0,polling=false,prevNew=-1,dirty=false;
+var cart={},guestTab='carte',adminTab='orders',draft=null,draftIng=null,doneOpen=false;
+var busy={};
+
+function save(path,val){
+  setDeep(S,path,val);
+  lastWrite=Date.now()+1;
+  return api.put(path,val).then(function(){lastWrite=Date.now();online=true},function(e){online=false;errMsg=e.message;toast("Échec de l'enregistrement : "+e.message)}).then(function(){render();poll()});
+}
+function apply(d){
+  var j=JSON.stringify(d);
+  loaded=true;
+  if(j===lastJSON)return;
+  lastJSON=j;
+  S={ingredients:d.ingredients||{},cocktails:d.cocktails||{},orders:d.orders||{},settings:d.settings||{}};
+  if(isAdminRoute()&&isAdmin()){
+    var n=L(S.orders).filter(function(o){return o.status==='new'}).length;
+    if(prevNew>=0&&n>prevNew){beep();toast('🔔 Nouvelle commande !')}
+    prevNew=n;
+  }
+  render();
+}
+function poll(){
+  if(polling)return;polling=true;var t0=Date.now();
+  api.read().then(function(d){if(t0>=lastWrite)apply(d);online=true;errMsg=''},function(e){online=false;errMsg=e.message}).then(function(){polling=false;renderHeader()});
+}
+setInterval(function(){if(!document.hidden)poll()},2500);
+setInterval(function(){if(loaded)render()},30000);
+setTimeout(function(){if(!loaded){errMsg=errMsg||'délai dépassé';render(true)}},10000);
+
+/* ---------- logique stock ---------- */
+function reservedMap(){var m={};L(S.orders).forEach(function(o){if(o.status!=='new')return;arr(o.items).forEach(function(it){arr(it.recipe).forEach(function(ln){m[ln.ing]=(m[ln.ing]||0)+num(ln.amount)*num(it.qty)})})});return m}
+function effStock(id,res){var ing=S.ingredients[id];if(!ing)return 0;if(ing.unlimited)return Infinity;return num(ing.stock)-((res&&res[id])||0)}
+function maxQty(c,res){
+  var rec=arr(c.recipe);if(!rec.length)return 0;var m=Infinity;
+  for(var i=0;i<rec.length;i++){var ln=rec[i],a=num(ln.amount);if(!S.ingredients[ln.ing])return 0;if(a<=0)continue;var e=effStock(ln.ing,res);if(e!==Infinity)m=Math.min(m,Math.floor((e+1e-9)/a))}
+  return m===Infinity?99:Math.max(0,m);
+}
+function missingOf(c,res){return arr(c.recipe).filter(function(ln){var e=effStock(ln.ing,res);return !S.ingredients[ln.ing]||e<num(ln.amount)}).map(function(ln){return S.ingredients[ln.ing]?S.ingredients[ln.ing].name:'(ingrédient supprimé)'})}
+function ingLine(ln){var ing=S.ingredients[ln.ing]||{};return ing.name||'?'}
+
+/* ---------- routage ---------- */
+var isAdminRoute=function(){return location.hash==='#barman'};
+var isAdmin=function(){return ls.get('bar-admin')==='1'};
+window.addEventListener('hashchange',function(){prevNew=-1;render(true);window.scrollTo(0,0)});
+
+/* ---------- rendu ---------- */
+function editing(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest&&a.closest('#app'))}
+function render(force){
+  if(!force&&editing()){dirty=true;return}
+  dirty=false;
+  var y=window.scrollY;
+  $('#app').innerHTML=route();
+  renderHeader();
+  window.scrollTo(0,y);
+  if(isAdminRoute()&&isAdmin()&&adminTab==='settings')drawQR();
+  if(isAdminRoute()&&isAdmin()){var n=L(S.orders).filter(function(o){return o.status==='new'}).length;document.title=(n?'('+n+') ':'')+'Commandes – Bar'}else document.title=(S.settings.name||'Le Bar')+' – Carte et commandes';
+}
+function renderHeader(){
+  var adm=isAdminRoute();
+  var open=S.settings.open!==false;
+  var dot=online?'':'<span class="pill bad">hors ligne</span>';
+  $('#top').innerHTML='<h1>'+(adm?'🔑 Espace barman':'🍸 '+esc(S.settings.name||'Le Bar'))+'</h1>'+dot+(adm?'<a class="pill" href="#">Vue invités</a>':(loaded?'<span class="pill '+(open?'ok':'bad')+'">'+(open?'Ouvert':'Fermé')+'</span>':''));
+}
+function route(){
+  if(!loaded)return errMsg?'<div class="banner err"><b>Impossible de joindre la base de données</b> ('+esc(errMsg)+').<br>Vérifiez l’adresse dans <code>config.js</code> et les règles Firebase (voir le guide).</div>':'<div class="empty">Chargement…</div>';
+  if(isAdminRoute())return isAdmin()?viewAdmin():viewLogin();
+  return viewGuest();
+}
+
+/* ======================= INVITÉS ======================= */
+var STEPS=[['new','Reçue'],['accepted','Validée'],['preparing','En préparation'],['ready','Prête'],['served','Servie']];
+var MSG={new:'En attente de validation…',accepted:'Commande validée !',preparing:'On prépare votre cocktail 🍹',ready:'C’est prêt ! Venez le chercher au bar 🎉',served:'Servi. Santé ! 🥂',refused:'Désolé, cette commande n’a pas pu être acceptée.'};
+function myIds(){try{return JSON.parse(ls.get('bar-myorders')||'[]')}catch(e){return []}}
+function viewGuest(){
+  var open=S.settings.open!==false;
+  var mine=myIds().map(function(id){return Object.assign({},S.orders[id],{id:id})}).filter(function(o){return o.status}).sort(function(a,b){return b.createdAt-a.createdAt});
+  var act=mine.filter(function(o){return o.status!=='served'&&o.status!=='refused'}).length;
+  var h=(!ONLINE?'<div class="banner warn"><b>Mode démonstration</b> : les données restent sur cet appareil. Voir le guide pour la mise en ligne.</div>':'');
+  h+='<div class="tabs"><button class="'+(guestTab==='carte'?'on':'')+'" data-act="gtab" data-t="carte">La carte</button><button class="'+(guestTab==='commandes'?'on':'')+'" data-act="gtab" data-t="commandes">Mes commandes'+(act?'<span class="badge">'+act+'</span>':'')+'</button></div>';
+  if(guestTab==='commandes'){
+    if(!mine.length)h+='<div class="empty">Vous n’avez pas encore commandé.<br><br><button class="btn" data-act="gtab" data-t="carte">Voir la carte</button></div>';
+    mine.forEach(function(o){h+=guestOrderCard(o)});
+  }else{
+    if(!open)h+='<div class="banner warn">Le bar est fermé pour le moment. Revenez un peu plus tard !</div>';
+    var res=reservedMap();
+    var list=L(S.cocktails).filter(function(c){return c.active!==false}).sort(byName).map(function(c){return{c:c,max:maxQty(c,res)}}).filter(function(x){return x.max>0});
+    if(!list.length)h+='<div class="empty">Rien n’est disponible pour l’instant.</div>';
+    list.forEach(function(x){
+      var c=x.c,q=cart[c.id]||0;
+      var ings=arr(c.recipe).map(ingLine).join(', ');
+      h+='<div class="card"><div class="cock"><div class="em">'+esc(c.emoji||'🍸')+'</div><div class="grow"><h3>'+esc(c.name)+'</h3>'+(c.desc?'<div>'+esc(c.desc)+'</div>':'')+'<small>'+esc(ings)+'</small></div><div style="text-align:right"><div class="price">'+money(num(c.price))+'</div></div></div>';
+      if(open)h+='<div class="row" style="justify-content:flex-end;margin-top:10px"><div class="qty-ctl">'+(q?'<button aria-label="Retirer un '+esc(c.name)+'" data-act="cartAdj" data-id="'+c.id+'" data-d="-1">−</button><b>'+q+'</b>':'')+'<button aria-label="Ajouter un '+esc(c.name)+'" data-act="cartAdj" data-id="'+c.id+'" data-d="1" '+(q>=Math.min(x.max,10)?'disabled':'')+(q?'':' style="width:auto;padding:0 18px;background:var(--gold);color:#241a08;border-color:var(--gold);font-size:16px"')+'>'+(q?'+':'Ajouter')+'</button></div></div>';
+      h+='</div>';
+    });
+    var n=cartCount();
+    if(n&&open)h+='<div class="cartbar"><button class="btn" data-act="openCart">Voir ma commande · '+n+' cocktail'+(n>1?'s':'')+' · '+money(cartTotal())+'</button></div>';
+  }
+  h+='<div class="foot"><a href="#barman">Espace barman</a></div>';
+  return h;
+}
+function cartCount(){return Object.keys(cart).reduce(function(s,k){return s+cart[k]},0)}
+function cartTotal(){return Object.keys(cart).reduce(function(s,k){var c=S.cocktails[k];return s+(c?num(c.price)*cart[k]:0)},0)}
+function guestOrderCard(o){
+  var h='<div class="card"><div class="row"><b class="grow">Commande #'+esc(o.code||'')+'</b><small>'+ago(o.createdAt)+'</small></div><ul class="lines">';
+  arr(o.items).forEach(function(it){h+='<li>'+esc(it.qty)+'× '+esc(it.emoji||'')+' '+esc(it.name)+'</li>'});
+  h+='</ul><small>Total : '+money(num(o.total))+'</small>';
+  if(o.status==='refused')h+='<div class="banner err" style="margin-top:10px">'+MSG.refused+'</div>';
+  else{
+    var idx=STEPS.map(function(s){return s[0]}).indexOf(o.status);
+    h+='<ol class="steps">'+STEPS.map(function(s,i){return '<li class="'+(i<idx?'done':i===idx?'cur done':'')+'">'+s[1]+'</li>'}).join('')+'</ol><div class="status-msg">'+MSG[o.status]+'</div>';
+  }
+  return h+'</div>';
+}
+
+/* ======================= BARMAN ======================= */
+function viewLogin(){
+  return '<div class="card" style="max-width:380px;margin:40px auto"><h3>Espace barman</h3><label>Code secret<input id="pin" type="password" inputmode="numeric" autocomplete="off" data-enter="login"></label><button class="btn block" data-act="login">Entrer</button><div id="pinerr" class="warnline"></div></div>';
+}
+function viewAdmin(){
+  var news=L(S.orders).filter(function(o){return o.status==='new'}).length;
+  var T=[['orders','Commandes'+(news?'<span class="badge">'+news+'</span>':'')],['menu','Carte'],['stock','Stock'],['settings','Réglages']];
+  var h='<div class="tabs">'+T.map(function(t){return '<button class="'+(adminTab===t[0]?'on':'')+'" data-act="atab" data-t="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>';
+  if(!L(S.cocktails).length&&!L(S.ingredients).length&&adminTab!=='settings')h+='<div class="banner warn"><b>La carte est vide.</b> Chargez un exemple (8 cocktails, ingrédients et stock) puis modifiez-le à votre goût.<br><br><button class="btn sm" data-act="loadExample">Charger l’exemple</button></div>';
+  return h+({orders:viewOrders,menu:viewMenu,stock:viewStock,settings:viewSettings}[adminTab])();
+}
+function shortageFor(o){
+  var need={},out=[];
+  arr(o.items).forEach(function(it){arr(it.recipe).forEach(function(ln){need[ln.ing]=(need[ln.ing]||0)+num(ln.amount)*num(it.qty)})});
+  Object.keys(need).forEach(function(id){var ing=S.ingredients[id];if(ing&&!ing.unlimited&&num(ing.stock)<need[id]-1e-9)out.push(ing.name)});
+  return out;
+}
+function itemsList(o){return '<ul class="lines">'+arr(o.items).map(function(it){return '<li><b>'+esc(it.qty)+'×</b> '+esc(it.emoji||'')+' '+esc(it.name)+'</li>'}).join('')+'</ul>'}
+function recipeBlocks(o){
+  return arr(o.items).map(function(it){
+    var q=num(it.qty);
+    return '<div class="recipe"><h4>'+esc(it.emoji||'🍹')+' '+esc(q)+'× '+esc(it.name)+'</h4><ul>'+arr(it.recipe).map(function(ln){
+      var a=num(ln.amount);
+      return '<li><b>'+fmt(a*q)+' '+esc(ln.unit)+'</b> '+esc(ln.name)+(q>1?' <small>('+fmt(a)+' '+esc(ln.unit)+' chacun)</small>':'')+'</li>';
+    }).join('')+'</ul>'+(it.steps?'<p class="st">'+esc(it.steps)+'</p>':'')+'</div>';
+  }).join('');
+}
+function orderHead(o){return '<div class="row"><b class="grow" style="font-size:18px">'+esc(o.guest||'Invité')+' <small>#'+esc(o.code||'')+'</small></b><small>'+ago(o.createdAt)+'</small></div>'}
+function viewOrders(){
+  var os=L(S.orders);
+  var asc=function(a,b){return a.createdAt-b.createdAt};
+  var news=os.filter(function(o){return o.status==='new'}).sort(asc);
+  var prog=os.filter(function(o){return ['accepted','preparing','ready'].indexOf(o.status)>-1}).sort(asc);
+  var done=os.filter(function(o){return o.status==='served'||o.status==='refused'}).sort(function(a,b){return b.createdAt-a.createdAt});
+  var h='<h2 class="sec">À valider <span class="pill gold">'+news.length+'</span></h2>';
+  if(!news.length)h+='<div class="card"><small>Aucune nouvelle commande. Cette page se met à jour toute seule.</small></div>';
+  news.forEach(function(o){
+    var sh=shortageFor(o);
+    h+='<div class="card">'+orderHead(o)+itemsList(o)+(o.note?'<div class="hint">💬 '+esc(o.note)+'</div>':'')+'<div class="price">'+money(num(o.total))+'</div>'+(sh.length?'<div class="warnline">⚠ Stock insuffisant : '+esc(sh.join(', '))+'</div>':'')+'<div class="actions"><button class="btn bad" data-act="refuse" data-id="'+o.id+'">Refuser</button><button class="btn ok" data-act="accept" data-id="'+o.id+'">Valider ✓</button></div></div>';
+  });
+  h+='<h2 class="sec">En préparation <span class="pill gold">'+prog.length+'</span></h2>';
+  if(!prog.length)h+='<div class="card"><small>Les commandes validées apparaissent ici avec leur recette.</small></div>';
+  var nextL={accepted:['preparing','▶ Commencer la préparation'],preparing:['ready','✓ C’est prêt'],ready:['served','🍹 Servie']};
+  prog.forEach(function(o){
+    var n=nextL[o.status];
+    h+='<div class="card">'+orderHead(o)+'<span class="pill ok">'+MSG[o.status].replace(/[!🍹🎉].*$/,'').trim()+'</span>'+recipeBlocks(o)+(o.note?'<div class="hint">💬 '+esc(o.note)+'</div>':'')+'<div class="actions"><button class="btn" data-act="advance" data-id="'+o.id+'" data-to="'+n[0]+'">'+n[1]+'</button></div></div>';
+  });
+  var cnt=0,rev=0;done.forEach(function(o){if(o.status==='served'){rev+=num(o.total);arr(o.items).forEach(function(it){cnt+=num(it.qty)})}});
+  h+='<h2 class="sec">Terminées <span class="pill">'+done.length+'</span></h2><div class="card"><div class="row"><div class="grow"><b>'+cnt+' cocktail'+(cnt>1?'s':'')+' servi'+(cnt>1?'s':'')+'</b> · '+money(rev)+'</div>'+(done.length?'<button class="btn ghost sm" data-act="toggleDone">'+(doneOpen?'Masquer':'Voir')+'</button>':'')+'</div>';
+  if(doneOpen)done.forEach(function(o){h+='<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px"><b>'+esc(o.guest)+'</b> <small>#'+esc(o.code)+' · '+(o.status==='refused'?'refusée':'servie')+' · '+money(num(o.total))+'</small>'+itemsList(o)+'</div>'});
+  if(done.length&&doneOpen)h+='<button class="btn ghost sm block" style="margin-top:10px" data-act="clearDone">Vider l’historique</button>';
+  return h+'</div>';
+}
+function viewMenu(){
+  var res=reservedMap();
+  var list=L(S.cocktails).sort(byName);
+  var h='<div class="row" style="margin-bottom:12px"><div class="grow hint">Cochez les cocktails à proposer. Un cocktail n’apparaît chez les invités que si le stock permet de le faire.</div><button class="btn sm" data-act="newCocktail">+ Cocktail</button></div>';
+  if(!list.length)h+='<div class="empty">Aucun cocktail pour l’instant.</div>';
+  list.forEach(function(c){
+    var m=maxQty(c,res),miss=missingOf(c,res),on=c.active!==false;
+    h+='<div class="card"><div class="row"><div style="font-size:30px">'+esc(c.emoji||'🍸')+'</div><div class="grow"><b style="font-size:18px">'+esc(c.name)+'</b><br>'+(m>0?'<span class="pill ok">Disponible ('+(m>=99?'∞':m)+')</span>':'<span class="pill bad">Indisponible</span>')+(miss.length?' <small>manque : '+esc(miss.join(', '))+'</small>':'')+'</div><button class="sw" role="switch" aria-checked="'+on+'" aria-label="Sur la carte : '+esc(c.name)+'" data-act="toggleCocktail" data-id="'+c.id+'"></button></div>'
+      +'<div class="row" style="margin-top:10px"><label style="margin:0;flex:1">Prix (€)<input type="number" inputmode="decimal" step="0.5" min="0" value="'+esc(num(c.price))+'" data-change="price" data-id="'+c.id+'"></label><button class="btn ghost sm" data-act="editCocktail" data-id="'+c.id+'">Modifier</button></div></div>';
+  });
+  return h;
+}
+function usedIn(id){return L(S.cocktails).filter(function(c){return arr(c.recipe).some(function(ln){return ln.ing===id})})}
+function viewStock(){
+  var list=L(S.ingredients).sort(byName);
+  var h='<div class="row" style="margin-bottom:12px"><div class="grow hint">Quand vous validez une commande, les quantités de la recette sont retirées du stock automatiquement.</div><button class="btn sm" data-act="newIng">+ Ingrédient</button></div>';
+  if(!list.length)h+='<div class="empty">Aucun ingrédient.</div>';
+  list.forEach(function(g){
+    var u=usedIn(g.id).length,step=g.unit==='cl'?10:1,zero=!g.unlimited&&num(g.stock)<=0;
+    h+='<div class="card '+(zero?'zero':'')+'"><div class="row"><div class="grow"><b>'+esc(g.name)+'</b><br><small>'+(u?'utilisé dans '+u+' cocktail'+(u>1?'s':''):'utilisé nulle part')+'</small></div><button class="btn ghost sm" data-act="editIng" data-id="'+g.id+'">Modifier</button></div>';
+    if(g.unlimited)h+='<div class="hint" style="margin-top:8px">Quantité illimitée</div>';
+    else h+='<div class="row" style="margin-top:10px;justify-content:space-between"><div class="stepper"><button aria-label="Retirer '+step+'" data-act="stockAdj" data-id="'+g.id+'" data-d="'+(-step)+'">−</button><input class="q" type="number" inputmode="decimal" step="any" min="0" value="'+esc(r2(num(g.stock)))+'" aria-label="Quantité de '+esc(g.name)+'" data-change="stock" data-id="'+g.id+'"><button aria-label="Ajouter '+step+'" data-act="stockAdj" data-id="'+g.id+'" data-d="'+step+'">+</button></div><b>'+esc(g.unit)+'</b></div>';
+    h+='</div>';
+  });
+  return h;
+}
+function guestUrl(){return location.origin+location.pathname}
+function viewSettings(){
+  var open=S.settings.open!==false;
+  var url=guestUrl();
+  var test=/claude\.ai|claudeusercontent|localhost|127\.0\.0\.1|^file:/.test(location.href)||location.protocol==='file:';
+  return '<div class="card"><h3>Le bar</h3><label>Nom affiché aux invités<input value="'+esc(S.settings.name||'Le Bar')+'" maxlength="30" data-change="barname"></label><div class="row"><div class="grow"><b>Bar ouvert</b><br><small>Fermé : les invités voient la carte mais ne peuvent plus commander.</small></div><button class="sw" role="switch" aria-checked="'+open+'" aria-label="Bar ouvert" data-act="toggleOpen"></button></div></div>'
+   +'<div class="card"><h3>QR code des invités</h3>'+(test?'<div class="banner warn" style="margin-top:10px">Ce lien est celui d’une page de test. Une fois l’appli en ligne (guide), ouvrez cet écran depuis l’adresse définitive pour obtenir le bon QR code.</div>':'')+'<p class="hint">Les invités scannent ce code avec leur téléphone :</p><div class="qrbox" id="qr"></div><p class="linkbox">'+esc(url)+'</p><button class="btn block" data-act="printPoster">🖨 Imprimer l’affiche</button></div>'
+   +'<div class="card"><h3>Données</h3><p class="hint">'+(ONLINE?'✅ Base en ligne connectée : tous les téléphones voient les mêmes données.':'Mode démonstration : les données restent sur cet appareil.')+'</p><button class="btn ghost block" data-act="loadExample" style="margin-bottom:8px">Charger l’exemple de carte</button><button class="btn ghost block" data-act="resetOrders" style="margin-bottom:8px">Effacer toutes les commandes</button><button class="btn ghost block" data-act="logout">Verrouiller l’espace barman</button></div>';
+}
+function drawQR(){
+  var box=$('#qr');if(!box)return;box.innerHTML='';
+  if(typeof QRCode==='undefined'){box.textContent='QR code indisponible (pas de connexion ?)';return}
+  new QRCode(box,{text:guestUrl(),width:220,height:220,correctLevel:QRCode.CorrectLevel.M});
+}
+
+/* ---------- fenêtres ---------- */
+function openModal(html){$('#modal').innerHTML='<div class="ov" data-act="closeModal"><div class="sheet" role="dialog" aria-modal="true">'+html+'</div></div>'}
+function closeModal(){$('#modal').innerHTML='';draft=null;draftIng=null}
+var cbRes=null;
+function ask(msg,ok,danger){return new Promise(function(res){cbRes=res;openModal('<h3>Confirmation</h3><p>'+esc(msg)+'</p><div class="actions"><button class="btn ghost" data-act="cbNo">Annuler</button><button class="btn '+(danger?'bad':'')+'" data-act="cbYes">'+esc(ok||'Confirmer')+'</button></div>')})}
+function cartModal(){
+  var lines=Object.keys(cart).map(function(k){var c=S.cocktails[k];return c?'<li>'+cart[k]+'× '+esc(c.emoji||'')+' '+esc(c.name)+' — '+money(num(c.price)*cart[k])+'</li>':''}).join('');
+  openModal('<h3>Ma commande</h3><ul class="lines">'+lines+'</ul><p class="price">Total : '+money(cartTotal())+'</p><label>Votre prénom<input id="g-name" maxlength="24" autocomplete="given-name" value="'+esc(ls.get('bar-guest-name')||'')+'"></label><label>Précision (facultatif)<input id="g-note" maxlength="80" placeholder="Sans glaçons, moins sucré…"></label><div class="actions"><button class="btn ghost" data-act="closeModal">Retour</button><button class="btn" data-act="sendOrder">Envoyer la commande</button></div>');
+}
+function syncDraft(){
+  if(!draft)return;
+  var g=function(id){var e=$('#'+id);return e?e.value:null};
+  if(g('f-name')!==null){draft.name=g('f-name');draft.emoji=g('f-emoji');draft.price=g('f-price');draft.desc=g('f-desc');draft.steps=g('f-steps')}
+  var rows=document.querySelectorAll('#modal .rl');if(rows.length)draft.recipe=Array.prototype.map.call(rows,function(r){return{ing:r.querySelector('select').value,amount:r.querySelector('input').value}});
+}
+function cocktailModal(){
+  var d=draft,ings=L(S.ingredients).sort(byName);
+  var rows=d.recipe.map(function(ln,i){
+    var u=(S.ingredients[ln.ing]||{}).unit||'';
+    return '<div class="rl"><select aria-label="Ingrédient" data-change="rlsel">'+'<option value="">— choisir —</option>'+ings.map(function(g){return '<option value="'+g.id+'"'+(g.id===ln.ing?' selected':'')+'>'+esc(g.name)+'</option>'}).join('')+'</select><input type="number" inputmode="decimal" step="any" min="0" aria-label="Quantité" value="'+esc(ln.amount)+'"><span class="unit">'+esc(u)+'</span><button aria-label="Retirer cet ingrédient" data-act="rmLine" data-i="'+i+'">✕</button></div>';
+  }).join('');
+  openModal('<h3>'+(d.id?'Modifier le cocktail':'Nouveau cocktail')+'</h3><label>Nom<input id="f-name" maxlength="40" value="'+esc(d.name)+'"></label><div class="row2"><label>Emoji<input id="f-emoji" maxlength="4" value="'+esc(d.emoji)+'"></label><label>Prix (€)<input id="f-price" type="number" inputmode="decimal" step="0.5" min="0" value="'+esc(d.price)+'"></label></div><label>Description courte<input id="f-desc" maxlength="90" value="'+esc(d.desc)+'"></label><h4 style="margin-top:14px">Recette (pour 1 cocktail)</h4>'+rows+'<button class="btn ghost sm" data-act="addLine">+ Ingrédient</button>'+(ings.length?'':'<p class="hint">Ajoutez d’abord des ingrédients dans l’onglet Stock.</p>')+'<label>Préparation (affichée quand vous validez une commande)<textarea id="f-steps" rows="4">'+esc(d.steps)+'</textarea></label><div class="actions">'+(d.id?'<button class="btn ghost" data-act="delCocktail" style="color:var(--bad)">Supprimer</button>':'')+'<button class="btn ghost" data-act="closeModal">Annuler</button><button class="btn" data-act="saveCocktail">Enregistrer</button></div>');
+}
+function ingModal(){
+  var d=draftIng,units=['cl','pièce','brins','g'];
+  openModal('<h3>'+(d.id?'Modifier l’ingrédient':'Nouvel ingrédient')+'</h3><label>Nom<input id="i-name" maxlength="40" value="'+esc(d.name)+'"></label><div class="row2"><label>Unité<select id="i-unit">'+units.map(function(u){return '<option'+(u===d.unit?' selected':'')+'>'+u+'</option>'}).join('')+'</select></label><label>En stock<input id="i-stock" type="number" inputmode="decimal" step="any" min="0" value="'+esc(d.stock)+'"></label></div><label style="display:flex;gap:10px;align-items:center"><input id="i-unl" type="checkbox" style="width:22px;min-height:22px" '+(d.unlimited?'checked':'')+'> Quantité illimitée (eau, glaçons…)</label><div class="actions">'+(d.id?'<button class="btn ghost" data-act="delIng" style="color:var(--bad)">Supprimer</button>':'')+'<button class="btn ghost" data-act="closeModal">Annuler</button><button class="btn" data-act="saveIng">Enregistrer</button></div>');
+}
+
+/* ---------- actions ---------- */
+var A={},C={};
+A.closeModal=function(el,e){if(e&&el.classList.contains('ov')&&e.target!==el)return;closeModal()};
+A.cbYes=function(){var r=cbRes;cbRes=null;closeModal();r&&r(true)};
+A.cbNo=function(){var r=cbRes;cbRes=null;closeModal();r&&r(false)};
+A.gtab=function(el){guestTab=el.dataset.t;render(true)};
+A.atab=function(el){adminTab=el.dataset.t;render(true);window.scrollTo(0,0)};
+A.cartAdj=function(el){var id=el.dataset.id,q=(cart[id]||0)+num(el.dataset.d);if(q<=0)delete cart[id];else cart[id]=q;render(true)};
+A.openCart=cartModal;
+A.sendOrder=function(){
+  var name=$('#g-name').value.trim(),note=$('#g-note').value.trim();
+  if(!name){toast('Indiquez votre prénom');return}
+  ls.set('bar-guest-name',name);
+  api.read().then(function(d){
+    apply(d);
+    var res=reservedMap(),items=[],problem=null;
+    Object.keys(cart).forEach(function(id){
+      var c=S.cocktails[id];if(!c)return;
+      var m=maxQty(c,res);
+      if(cart[id]>m){problem=c.name;cart[id]=m;if(m<=0)delete cart[id];return}
+      items.push({cid:id,name:c.name,emoji:c.emoji||'🍸',qty:cart[id],price:num(c.price),steps:c.steps||'',recipe:arr(c.recipe).map(function(ln){var g=S.ingredients[ln.ing]||{};return{ing:ln.ing,name:g.name||'?',unit:g.unit||'',amount:num(ln.amount)}})});
+    });
+    if(problem){closeModal();render(true);toast('« '+problem+' » n’est plus disponible en cette quantité. Vérifiez votre panier.');return}
+    if(!items.length)return;
+    if(S.settings.open===false){toast('Le bar vient de fermer.');return}
+    var id='o'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    var order={code:uid().slice(-4).toUpperCase(),guest:name,note:note,items:items,total:r2(items.reduce(function(s,i){return s+i.price*i.qty},0)),status:'new',createdAt:Date.now()};
+    return save('orders/'+id,order).then(function(){
+      var ids=myIds();ids.push(id);ls.set('bar-myorders',JSON.stringify(ids.slice(-20)));
+      cart={};closeModal();guestTab='commandes';render(true);toast('Commande envoyée ! 🎉');window.scrollTo(0,0);
+    });
+  },function(){toast('Connexion impossible, réessayez.')});
+};
+A.login=function(){var v=($('#pin')||{}).value;if(String(v)===String(CFG.pin)){ls.set('bar-admin','1');prevNew=-1;render(true)}else{var e=$('#pinerr');if(e)e.textContent='Code incorrect.'}};
+A.logout=function(){ls.del('bar-admin');render(true)};
+A.toggleDone=function(){doneOpen=!doneOpen;render(true)};
+function guard(key,fn){if(busy[key])return Promise.resolve();busy[key]=1;return Promise.resolve(fn()).then(function(){delete busy[key]},function(){delete busy[key]})}
+A.accept=function(el){var id=el.dataset.id;guard('a'+id,function(){
+  var o=S.orders[id];if(!o||o.status!=='new')return;
+  var need={};arr(o.items).forEach(function(it){arr(it.recipe).forEach(function(ln){need[ln.ing]=(need[ln.ing]||0)+num(ln.amount)*num(it.qty)})});
+  var p=save('orders/'+id+'/status','accepted').then(function(){return save('orders/'+id+'/acceptedAt',Date.now())});
+  Object.keys(need).forEach(function(k){var g=S.ingredients[k];if(g&&!g.unlimited){p=p.then(function(){return save('ingredients/'+k+'/stock',Math.max(0,r2(num(S.ingredients[k].stock)-need[k])))})}});
+  return p.then(function(){toast('Commande validée — recette affichée')});
+})};
+A.refuse=function(el){var id=el.dataset.id;ask('Refuser cette commande ? L’invité sera prévenu.','Refuser',true).then(function(ok){if(ok)guard('r'+id,function(){return save('orders/'+id+'/status','refused')})})};
+A.advance=function(el){var id=el.dataset.id,to=el.dataset.to;guard('s'+id,function(){return save('orders/'+id+'/status',to)})};
+A.clearDone=function(){ask('Supprimer toutes les commandes servies et refusées ?','Vider',true).then(function(ok){if(!ok)return;var p=Promise.resolve();L(S.orders).forEach(function(o){if(o.status==='served'||o.status==='refused')p=p.then(function(){return save('orders/'+o.id,null)})})})};
+A.resetOrders=function(){ask('Effacer TOUTES les commandes (même celles en cours) ?','Effacer',true).then(function(ok){if(ok)save('orders',null).then(function(){toast('Commandes effacées')})})};
+A.toggleCocktail=function(el){var c=S.cocktails[el.dataset.id];save('cocktails/'+el.dataset.id+'/active',c.active===false)};
+A.toggleOpen=function(){save('settings/open',S.settings.open===false)};
+A.stockAdj=function(el){var g=S.ingredients[el.dataset.id];save('ingredients/'+el.dataset.id+'/stock',Math.max(0,r2(num(g.stock)+num(el.dataset.d))))};
+C.stock=function(el){save('ingredients/'+el.dataset.id+'/stock',Math.max(0,r2(num(el.value))))};
+C.price=function(el){save('cocktails/'+el.dataset.id+'/price',Math.max(0,r2(num(el.value))))};
+C.barname=function(el){save('settings/name',el.value.trim()||'Le Bar')};
+C.rlsel=function(){syncDraft();cocktailModal()};
+A.newCocktail=function(){draft={name:'',emoji:'🍸',price:'6',desc:'',steps:'',recipe:[{ing:'',amount:''}]};cocktailModal()};
+A.editCocktail=function(el){var c=S.cocktails[el.dataset.id];draft={id:el.dataset.id,name:c.name||'',emoji:c.emoji||'🍸',price:c.price,desc:c.desc||'',steps:c.steps||'',active:c.active!==false,recipe:arr(c.recipe).map(function(l){return{ing:l.ing,amount:l.amount}})};cocktailModal()};
+A.addLine=function(){syncDraft();draft.recipe.push({ing:'',amount:''});cocktailModal()};
+A.rmLine=function(el){syncDraft();draft.recipe.splice(num(el.dataset.i),1);cocktailModal()};
+A.saveCocktail=function(){
+  syncDraft();var d=draft;
+  var rec=d.recipe.filter(function(l){return l.ing&&num(l.amount)>0}).map(function(l){return{ing:l.ing,amount:num(l.amount)}});
+  if(!d.name.trim()){toast('Donnez un nom au cocktail');return}
+  if(!rec.length){toast('Ajoutez au moins un ingrédient avec une quantité');return}
+  var id=d.id||uid();
+  var obj={name:d.name.trim(),emoji:(d.emoji||'🍸').trim(),desc:(d.desc||'').trim(),price:Math.max(0,r2(num(d.price))),active:d.id?d.active:true,recipe:rec,steps:(d.steps||'').trim()};
+  closeModal();save('cocktails/'+id,obj);
+};
+A.delCocktail=function(){var id=draft.id,n=draft.name;closeModal();ask('Supprimer « '+n+' » de la carte ?','Supprimer',true).then(function(ok){if(ok)save('cocktails/'+id,null)})};
+A.newIng=function(){draftIng={name:'',unit:'cl',stock:'70',unlimited:false};ingModal()};
+A.editIng=function(el){var g=S.ingredients[el.dataset.id];draftIng={id:el.dataset.id,name:g.name,unit:g.unit,stock:g.stock,unlimited:!!g.unlimited};ingModal()};
+A.saveIng=function(){
+  var name=$('#i-name').value.trim();if(!name){toast('Donnez un nom');return}
+  var id=draftIng.id||uid();
+  var o={name:name,unit:$('#i-unit').value,stock:Math.max(0,r2(num($('#i-stock').value))),unlimited:$('#i-unl').checked};
+  closeModal();save('ingredients/'+id,o);
+};
+A.delIng=function(){var id=draftIng.id,n=draftIng.name,u=usedIn(id);closeModal();ask(u.length?'« '+n+' » est utilisé dans : '+u.map(function(c){return c.name}).join(', ')+'. Ces cocktails ne seront plus disponibles. Supprimer quand même ?':'Supprimer « '+n+' » ?','Supprimer',true).then(function(ok){if(ok)save('ingredients/'+id,null)})};
+A.printPoster=function(){
+  var img=document.querySelector('#qr img'),cv=document.querySelector('#qr canvas');
+  var src=(img&&img.src&&img.src.length>30)?img.src:(cv?cv.toDataURL():'');
+  $('#poster').innerHTML='<h1>'+esc(S.settings.name||'Le Bar')+'</h1><p>Scannez pour voir la carte et commander 🍹</p>'+(src?'<img alt="QR code" src="'+src+'">':'')+'<p style="font-size:14px">'+esc(guestUrl())+'</p>';
+  setTimeout(function(){try{window.print()}catch(e){toast('Impression indisponible ici')}},150);
+};
+A.loadExample=function(){
+  var go=function(){
+    var I={rhum:['Rhum blanc','cl',70],gin:['Gin','cl',70],vodka:['Vodka','cl',70],tequila:['Tequila','cl',70],triple:['Triple sec','cl',50],aperol:['Aperol','cl',70],prosecco:['Prosecco','cl',150],citron:['Jus de citron vert','cl',50],ananas:['Jus d’ananas','cl',100],coco:['Crème de coco','cl',40],cranb:['Jus de cranberry','cl',100],ginger:['Ginger beer','cl',100],tonic:['Tonic','cl',100],sucre:['Sirop de sucre','cl',50],menthe:['Menthe','brins',30]};
+    var ings={};Object.keys(I).forEach(function(k){ings['i-'+k]={name:I[k][0],unit:I[k][1],stock:I[k][2],unlimited:false}});
+    ings['i-eau']={name:'Eau gazeuse',unit:'cl',stock:0,unlimited:true};
+    var R=function(a){return a.map(function(x){return{ing:'i-'+x[0],amount:x[1]}})};
+    var K={
+      mojito:{name:'Mojito',emoji:'🌿',desc:'Rhum, menthe fraîche, citron vert',price:6,recipe:R([['rhum',5],['citron',3],['sucre',2],['menthe',8],['eau',6]]),steps:'Écraser la menthe avec le sirop et le citron dans un grand verre. Ajouter des glaçons et le rhum, compléter à l’eau gazeuse. Remuer.'},
+      virgin:{name:'Virgin Mojito',emoji:'🍃',desc:'Sans alcool, frais et citronné',price:3.5,recipe:R([['citron',3],['sucre',2],['menthe',8],['eau',10]]),steps:'Écraser la menthe avec le sirop et le citron. Glaçons, compléter à l’eau gazeuse, remuer.'},
+      marg:{name:'Margarita',emoji:'🍋',desc:'Tequila, triple sec, citron vert',price:7,recipe:R([['tequila',5],['triple',2],['citron',2.5]]),steps:'Shaker avec des glaçons 10 secondes. Filtrer dans un verre givré (sel sur le bord si souhaité).'},
+      pina:{name:'Piña Colada',emoji:'🍍',desc:'Rhum, ananas, coco',price:7,recipe:R([['rhum',5],['ananas',10],['coco',4]]),steps:'Shaker énergiquement avec des glaçons. Servir sur glace pilée.'},
+      mule:{name:'Moscow Mule',emoji:'🍸',desc:'Vodka, citron vert, ginger beer',price:6.5,recipe:R([['vodka',5],['citron',1.5],['ginger',12]]),steps:'Verre rempli de glaçons, vodka et citron, compléter au ginger beer. Remuer doucement.'},
+      spritz:{name:'Spritz',emoji:'🍊',desc:'Prosecco, Aperol, pétillant',price:5,recipe:R([['prosecco',6],['aperol',4],['eau',2]]),steps:'Glaçons dans un grand verre, prosecco puis Aperol, un trait d’eau gazeuse. Rondelle d’orange.'},
+      gt:{name:'Gin Tonic',emoji:'🫧',desc:'Gin et tonic bien frais',price:6,recipe:R([['gin',5],['tonic',15]]),steps:'Verre plein de glaçons, gin, compléter au tonic. Zeste de citron.'},
+      cosmo:{name:'Cosmopolitan',emoji:'🍸',desc:'Vodka, cranberry, citron vert',price:7,recipe:R([['vodka',4],['triple',1.5],['cranb',3],['citron',1.5]]),steps:'Shaker avec des glaçons, filtrer dans une coupe froide.'}
+    };
+    var cks={};Object.keys(K).forEach(function(k){cks['c-'+k]=K[k]});
+    save('ingredients',ings).then(function(){return save('cocktails',cks)}).then(function(){toast('Exemple chargé')});
+  };
+  if(L(S.cocktails).length||L(S.ingredients).length)ask('Cela remplace vos ingrédients et cocktails actuels par l’exemple. Continuer ?','Remplacer',true).then(function(ok){if(ok)go()});else go();
+};
+
+/* ---------- événements ---------- */
+document.addEventListener('click',function(e){var el=e.target.closest('[data-act]');if(!el)return;var f=A[el.dataset.act];if(f){e.preventDefault();f(el,e)}});
+document.addEventListener('change',function(e){var el=e.target.closest('[data-change]');if(!el)return;var f=C[el.dataset.change];if(f)f(el)});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){A[e.target.dataset.enter](e.target)}});
+document.addEventListener('focusout',function(){setTimeout(function(){if(dirty&&!editing())render()},60)});
+
+/* ---------- son (nouvelle commande) ---------- */
+function beep(){try{var c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.setValueAtTime(.2,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.7);o.start();o.stop(c.currentTime+.7)}catch(e){}}
+
+/* ---------- démarrage ---------- */
+render(true);poll();
+})();
+</script>
+</body>
+</html>
